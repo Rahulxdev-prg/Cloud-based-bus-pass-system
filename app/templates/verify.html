@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% block title %}Verify Bus Pass — CloudBus Pass{% endblock %}
+
+{% block body %}
+<header class="navbar">
+  <div class="container navbar-inner">
+    <a href="{{ url_for('main.landing') }}" class="brand">
+      <div class="brand-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/></svg>
+      </div>
+      <span>CloudBus Pass</span>
+    </a>
+    <div class="nav-actions">
+      {% if current_user.is_authenticated %}
+        <a href="{{ url_for('admin.dashboard' if current_user.is_admin else 'main.dashboard') }}" class="btn btn-primary btn-sm">Back to Dashboard</a>
+      {% else %}
+        <a href="{{ url_for('auth.login') }}" class="btn btn-outline btn-sm">Sign In</a>
+        <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-sm">Register</a>
+      {% endif %}
+    </div>
+  </div>
+</header>
+
+<main class="container page-enter" style="padding:48px 24px;max-width:780px;">
+  <div class="card" style="margin-bottom:24px;">
+    <div style="text-align:center;margin-bottom:24px;">
+      <span class="section-eyebrow">Real-Time Verification</span>
+      <h1 style="margin:0 0 6px;font-size:1.75rem;color:var(--navy-900);">Verify Digital Bus Pass</h1>
+      <p style="margin:0;color:var(--text-secondary);font-size:0.93rem;">
+        Enter a Pass ID (e.g. <span class="mono">BP-2026-A1B2C3</span>) or scan a passenger's QR code to confirm validity.
+      </p>
+    </div>
+
+    <form method="GET" action="{{ url_for('main.verify_pass') }}" style="display:flex;flex-wrap:wrap;gap:12px;">
+      <input
+        type="text"
+        name="pass_id"
+        value="{{ pass_id }}"
+        class="form-control mono"
+        placeholder="Enter Pass ID (e.g. BP-2026-XXXXXX)"
+        style="flex:1;min-width:220px;text-transform:uppercase;"
+        required
+      />
+      <button type="submit" class="btn btn-primary">Verify Pass</button>
+    </form>
+  </div>
+
+  {% if verification %}
+    <div class="card stagger-card" style="border-top:5px solid {% if verification.result == 'valid' %}var(--success){% elif verification.result == 'expired' %}var(--warning){% else %}var(--error){% endif %};">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px;">
+        <div>
+          <div style="font-size:0.78rem;font-weight:700;text-transform:uppercase;color:var(--text-muted);">Verification Result</div>
+          <h2 style="margin:4px 0 0;font-size:1.35rem;color:var(--navy-900);">
+            {% if verification.result == 'valid' %}
+              VALID &amp; ACTIVE BUS PASS
+            {% elif verification.result == 'expired' %}
+              PASS EXPIRED
+            {% elif verification.result == 'revoked' %}
+              PASS REVOKED
+            {% else %}
+              INVALID PASS
+            {% endif %}
+          </h2>
+        </div>
+
+        <div style="display:flex;gap:8px;align-items:center;">
+          <span class="badge badge-{{ verification.result }}">{{ verification.result }}</span>
+          {% if verification.token_verified %}
+            <span class="badge badge-info">QR Signature Verified</span>
+          {% endif %}
+        </div>
+      </div>
+
+      <p style="margin:0 0 20px;color:var(--text-secondary);">{{ verification.message }}</p>
+
+      {% if verification.bus_pass %}
+        {% set bp = verification.bus_pass %}
+        <div style="background:var(--bg-page);border:1px solid var(--border);border-radius:14px;padding:18px;">
+          <div class="pass-meta-grid" style="margin-top:0;">
+            <div>
+              <div class="pass-meta-label">Pass Holder</div>
+              <div class="pass-meta-val">{{ bp.user.full_name }}</div>
+            </div>
+            <div>
+              <div class="pass-meta-label">Pass ID</div>
+              <div class="pass-meta-val mono">{{ bp.pass_id }}</div>
+            </div>
+            <div>
+              <div class="pass-meta-label">Student / Passenger ID</div>
+              <div class="pass-meta-val mono">{{ bp.user.student_id }}</div>
+            </div>
+            <div>
+              <div class="pass-meta-label">Institution</div>
+              <div class="pass-meta-val">{{ bp.user.institution }}</div>
+            </div>
+            <div>
+              <div class="pass-meta-label">Assigned Route</div>
+              <div class="pass-meta-val">{{ bp.route.route_code }} &mdash; {{ bp.route.route_name }}</div>
+            </div>
+            <div>
+              <div class="pass-meta-label">Validity Window</div>
+              <div class="pass-meta-val">{{ bp.valid_from.strftime("%d %b %Y") }} &rarr; {{ bp.valid_until.strftime("%d %b %Y") }}</div>
+            </div>
+          </div>
+        </div>
+      {% elif verification.ticket %}
+        {% set tk = verification.ticket %}
+        <div style="background:var(--bg-page);border:1px solid var(--border);border-radius:14px;padding:18px;">
+          <div class="pass-meta-grid" style="margin-top:0;">
+            <div>
+              <div class="pass-meta-label">Ticket Holder</div>
+              <div class="pass-meta-val">{{ tk.user.full_name }}</div>
+            </div>
+            <div>
+              <div class="pass-meta-label">Ticket ID</div>
+              <div class="pass-meta-val mono">{{ tk.ticket_id }}</div>
+            </div>
+            <div>
+              <div class="pass-meta-label">Trip Type</div>
+              <div class="pass-meta-val">{{ tk.trip_type_label }} ({{ tk.passenger_count }} pax)</div>
+            </div>
+            <div>
+              <div class="pass-meta-label">Total Fare</div>
+              <div class="pass-meta-val">&#8377;{{ "%.2f"|format(tk.total_fare) }}</div>
+            </div>
+            <div>
+              <div class="pass-meta-label">Route</div>
+              <div class="pass-meta-val">{{ tk.route.route_code }} &mdash; {{ tk.route.route_name }}</div>
+            </div>
+            <div>
+              <div class="pass-meta-label">Travel Date</div>
+              <div class="pass-meta-val">{{ tk.travel_date.strftime("%d %b %Y") }}</div>
+            </div>
+          </div>
+        </div>
+      {% endif %}
+    </div>
+  {% endif %}
+</main>
+{% endblock %}

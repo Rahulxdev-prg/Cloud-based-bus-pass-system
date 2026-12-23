@@ -1,0 +1,102 @@
+{% extends "partials/dashboard_shell.html" %}
+{% block title %}Apply for Bus Pass — CloudBus Pass{% endblock %}
+{% block page_heading %}Apply for Bus Pass{% endblock %}
+
+{% block content %}
+<div class="grid-2" style="grid-template-columns:1.35fr 0.75fr;align-items:start;">
+  <div class="card stagger-card">
+    <div style="margin-bottom:22px;">
+      <span class="section-eyebrow">New Application</span>
+      <h1 style="margin:0 0 6px;font-size:1.5rem;color:var(--navy-900);">Bus Pass Application Form</h1>
+      <p style="margin:0;color:var(--text-secondary);font-size:0.9rem;">
+        Complete your transit details and upload a clear Student ID or address proof document.
+      </p>
+    </div>
+
+    <form method="POST" action="{{ url_for('main.apply_pass') }}" enctype="multipart/form-data" novalidate>
+      {{ form.hidden_tag() }}
+
+      <div class="grid-2" style="gap:16px;">
+        <div class="form-group">
+          {{ form.applicant_name.label(class="form-label") }}
+          {{ form.applicant_name(class="form-control" + (" is-invalid" if form.applicant_name.errors else "")) }}
+          {% for error in form.applicant_name.errors %}<div class="form-error">{{ error }}</div>{% endfor %}
+        </div>
+
+        <div class="form-group">
+          {{ form.phone.label(class="form-label") }}
+          {{ form.phone(class="form-control" + (" is-invalid" if form.phone.errors else "")) }}
+          {% for error in form.phone.errors %}<div class="form-error">{{ error }}</div>{% endfor %}
+        </div>
+      </div>
+
+      <div class="form-group">
+        {{ form.address.label(class="form-label") }}
+        {{ form.address(class="form-control" + (" is-invalid" if form.address.errors else ""), placeholder="House/Hostel No., Street, City, PIN") }}
+        {% for error in form.address.errors %}<div class="form-error">{{ error }}</div>{% endfor %}
+      </div>
+
+      <div class="form-group">
+        {{ form.emergency_contact.label(class="form-label") }}
+        {{ form.emergency_contact(class="form-control" + (" is-invalid" if form.emergency_contact.errors else ""), placeholder="Parent / Guardian Name - +91 98765 00000") }}
+        {% for error in form.emergency_contact.errors %}<div class="form-error">{{ error }}</div>{% endfor %}
+      </div>
+
+      <div class="grid-2" style="gap:16px;">
+        <div class="form-group">
+          {{ form.route_id.label(class="form-label") }}
+          {{ form.route_id(class="form-control", id="route_id") }}
+          {% for error in form.route_id.errors %}<div class="form-error">{{ error }}</div>{% endfor %}
+        </div>
+
+        <div class="form-group">
+          {{ form.duration_months.label(class="form-label") }}
+          {{ form.duration_months(class="form-control", id="duration_months") }}
+          {% for error in form.duration_months.errors %}<div class="form-error">{{ error }}</div>{% endfor %}
+        </div>
+      </div>
+
+      <div class="form-group">
+        {{ form.document.label(class="form-label") }}
+        {{ form.document(class="form-control" + (" is-invalid" if form.document.errors else ""), accept=".png,.jpg,.jpeg,.pdf") }}
+        <div class="form-hint">Accepted: PNG, JPG, JPEG, or PDF (Max size: 5 MB). Verified securely by Admin.</div>
+        {% for error in form.document.errors %}<div class="form-error">{{ error }}</div>{% endfor %}
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-lg btn-block" style="margin-top:8px;">
+        Submit Bus Pass Application
+      </button>
+    </form>
+  </div>
+
+  <!-- Live Fare Summary Side Panel -->
+  <div class="card stagger-card" style="background:linear-gradient(155deg, var(--navy-900), #173a6e);color:#fff;border:none;">
+    <div style="font-size:0.78rem;color:#38bdf8;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;">
+      Instant Fare Estimator
+    </div>
+    <h2 style="margin:8px 0 4px;font-size:2.2rem;" id="fare-estimate">&#8377;0.00</h2>
+    <p id="fare-discount-note" style="margin:0 0 22px;color:#cbd5e1;font-size:0.88rem;">
+      Calculated automatically from selected route and duration.
+    </p>
+
+    <div style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.14);border-radius:14px;padding:16px;font-size:0.86rem;">
+      <div style="font-weight:700;margin-bottom:8px;color:#fff;">Student Profile Summary</div>
+      <div style="color:#cbd5e1;margin-bottom:4px;">ID: <span class="mono">{{ current_user.student_id }}</span></div>
+      <div style="color:#cbd5e1;margin-bottom:4px;">Institution: {{ current_user.institution }}</div>
+      <div style="color:#cbd5e1;">Department: {{ current_user.department }}</div>
+    </div>
+
+    <div style="margin-top:18px;font-size:0.82rem;color:#94a3b8;">
+      Once submitted, an administrator reviews your attached ID proof and activates your QR pass.
+    </div>
+  </div>
+</div>
+
+<script type="application/json" id="route-fares-data">
+  {
+    {% for r in routes %}
+      "{{ r.id }}": {{ "%.2f"|format(r.monthly_fare) }}{{ "," if not loop.last else "" }}
+    {% endfor %}
+  }
+</script>
+{% endblock %}

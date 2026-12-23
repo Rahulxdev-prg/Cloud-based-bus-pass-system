@@ -1,0 +1,32 @@
+services:
+  - type: web
+    name: cloud-bus-pass-system
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn wsgi:app --bind 0.0.0.0:$PORT --workers 2 --threads 4 --timeout 60
+    healthCheckPath: /health
+    # For high-traffic dynamic server provisioning (autoscaling) on Render paid plans,
+    # switch `plan` to `standard` (or higher) and uncomment the scaling block below:
+    # scaling:
+    #   minInstances: 1
+    #   maxInstances: 5
+    #   targetMemoryPercent: 75
+    #   targetCPUPercent: 70
+    envVars:
+      - key: FLASK_ENV
+        value: production
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_KEY
+        sync: false
+      - key: ADMIN_EMAIL
+        value: admin@cloudbuspass.edu
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: APP_BASE_URL
+        sync: false

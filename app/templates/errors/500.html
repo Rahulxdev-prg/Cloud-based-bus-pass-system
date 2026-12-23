@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}500 Server Error — CloudBus Pass{% endblock %}
+{% block body %}
+<main class="auth-wrapper page-enter">
+  <div class="auth-card" style="text-align:center;">
+    <span class="badge badge-error" style="margin-bottom:14px;">HTTP 500</span>
+    <h1 style="margin:0 0 10px;color:var(--navy-900);">Something Went Wrong</h1>
+    <p style="margin:0 0 22px;color:var(--text-secondary);">An unexpected server error occurred. Please try again in a moment.</p>
+    <a href="{{ url_for('main.landing') }}" class="btn btn-primary">Return Home</a>
+  </div>
+</main>
+{% endblock %}

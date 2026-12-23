@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}Cloud-Based Bus Pass System{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}" />
+  {% block head_extra %}{% endblock %}
+</head>
+<body>
+  <!-- Animated Toast Notifications -->
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="toast-stack" role="status" aria-live="polite">
+        {% for category, message in messages %}
+          <div class="toast toast-{{ category }}" data-toast>
+            <div>
+              <strong style="display:block;font-size:0.8rem;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:2px;">
+                {{ category if category in ['success', 'warning', 'error', 'info'] else 'Notice' }}
+              </strong>
+              <span>{{ message }}</span>
+            </div>
+            <button type="button" class="toast-close" data-toast-close aria-label="Close notification">&times;</button>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  {% block body %}{% endblock %}
+
+  <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

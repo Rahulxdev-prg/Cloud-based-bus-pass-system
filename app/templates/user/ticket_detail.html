@@ -1,0 +1,60 @@
+{% extends "partials/dashboard_shell.html" %}
+{% block title %}E-Ticket {{ ticket.ticket_id }} — CloudBus Pass{% endblock %}
+{% block page_heading %}Digital E-Ticket{% endblock %}
+
+{% block content %}
+<div class="no-print" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px;margin-bottom:20px;">
+  <div>
+    <h1 style="margin:0 0 4px;font-size:1.45rem;color:var(--navy-900);">Cloud-Verified Bus Ticket</h1>
+    <p style="margin:0;color:var(--text-secondary);font-size:0.9rem;">Present this QR e-ticket to the conductor or download a PNG copy.</p>
+  </div>
+  <div style="display:flex;flex-wrap:wrap;gap:10px;">
+    <a href="{{ url_for('main.download_ticket', ticket_id=ticket.ticket_id) }}" class="btn btn-primary">Download Ticket (PNG)</a>
+    <button type="button" onclick="window.print()" class="btn btn-outline">Print / Save PDF</button>
+    <a href="{{ url_for('main.book_ticket') }}" class="btn btn-outline">Book Another</a>
+  </div>
+</div>
+
+<div class="pass-card stagger-card">
+  <div class="pass-card-header">
+    <div>
+      <div style="font-size:0.75rem;color:#38bdf8;font-weight:700;letter-spacing:0.09em;">CLOUDBUS ONLINE TICKET</div>
+      <div style="font-size:1.2rem;font-weight:800;margin-top:2px;">{{ ticket.trip_type_label }}</div>
+    </div>
+    <span class="badge badge-{{ ticket.status }}">{{ ticket.status }}</span>
+  </div>
+
+  <div class="pass-card-body">
+    <div>
+      <div style="font-size:0.74rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;">Passenger</div>
+      <div style="font-size:1.45rem;font-weight:800;color:var(--navy-900);margin-top:2px;">{{ ticket.user.full_name }}</div>
+      <div style="font-size:0.88rem;color:var(--text-secondary);">{{ ticket.user.email }} &middot; {{ ticket.passenger_count }} passenger(s)</div>
+
+      <div class="pass-meta-grid">
+        <div>
+          <div class="pass-meta-label">Ticket ID</div>
+          <div class="pass-meta-val mono" style="color:var(--blue-600);">{{ ticket.ticket_id }}</div>
+        </div>
+        <div>
+          <div class="pass-meta-label">Travel Date</div>
+          <div class="pass-meta-val">{{ ticket.travel_date.strftime("%d %b %Y") }}</div>
+        </div>
+        <div>
+          <div class="pass-meta-label">Route</div>
+          <div class="pass-meta-val">{{ ticket.route.route_code }} &mdash; {{ ticket.route.route_name }}</div>
+        </div>
+        <div>
+          <div class="pass-meta-label">Total Fare Paid</div>
+          <div class="pass-meta-val">&#8377;{{ "%.2f"|format(ticket.total_fare) }}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="qr-frame">
+      <img src="{{ qr_data_uri }}" alt="QR Code for {{ ticket.ticket_id }}" />
+      <div style="font-size:0.74rem;font-weight:800;color:var(--navy-900);letter-spacing:0.06em;">SCAN TO VERIFY</div>
+      <div style="font-size:0.72rem;color:var(--text-muted);margin-top:3px;">Anti-theft signed token</div>
+    </div>
+  </div>
+</div>
+{% endblock %}

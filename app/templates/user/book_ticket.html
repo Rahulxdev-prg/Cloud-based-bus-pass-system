@@ -1,0 +1,77 @@
+{% extends "partials/dashboard_shell.html" %}
+{% block title %}Book Bus Ticket — CloudBus Pass{% endblock %}
+{% block page_heading %}Book Online Ticket{% endblock %}
+
+{% block content %}
+<div class="grid-2" style="grid-template-columns:1.3fr 0.75fr;align-items:start;">
+  <div class="card stagger-card">
+    <div style="margin-bottom:22px;">
+      <span class="section-eyebrow">Instant Online Booking</span>
+      <h1 style="margin:0 0 6px;font-size:1.5rem;color:var(--navy-900);">Book Your Bus Ticket</h1>
+      <p style="margin:0;color:var(--text-secondary);font-size:0.9rem;">
+        Authoritative server-verified pricing prevents fare errors. Your QR e-ticket is stored in the cloud so it can never be lost or stolen.
+      </p>
+    </div>
+
+    <form method="POST" action="{{ url_for('main.book_ticket') }}" novalidate>
+      {{ form.hidden_tag() }}
+
+      <div class="form-group">
+        {{ form.route_id.label(class="form-label") }}
+        {{ form.route_id(class="form-control", id="ticket_route_id") }}
+        {% for error in form.route_id.errors %}<div class="form-error">{{ error }}</div>{% endfor %}
+      </div>
+
+      <div class="grid-2" style="gap:16px;">
+        <div class="form-group">
+          {{ form.travel_date.label(class="form-label") }}
+          {{ form.travel_date(class="form-control" + (" is-invalid" if form.travel_date.errors else "")) }}
+          {% for error in form.travel_date.errors %}<div class="form-error">{{ error }}</div>{% endfor %}
+        </div>
+
+        <div class="form-group">
+          {{ form.passenger_count.label(class="form-label") }}
+          {{ form.passenger_count(class="form-control" + (" is-invalid" if form.passenger_count.errors else ""), id="passenger_count", min="1", max="5") }}
+          {% for error in form.passenger_count.errors %}<div class="form-error">{{ error }}</div>{% endfor %}
+        </div>
+      </div>
+
+      <div class="form-group">
+        {{ form.trip_type.label(class="form-label") }}
+        {{ form.trip_type(class="form-control", id="trip_type") }}
+        {% for error in form.trip_type.errors %}<div class="form-error">{{ error }}</div>{% endfor %}
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-lg btn-block" style="margin-top:8px;">
+        Confirm &amp; Issue QR Ticket
+      </button>
+    </form>
+  </div>
+
+  <!-- Live Server-Matched Fare Estimator & Security Guarantees -->
+  <div class="card stagger-card" style="background:linear-gradient(155deg, var(--navy-900), #173a6e);color:#fff;border:none;">
+    <div style="font-size:0.78rem;color:#38bdf8;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;">
+      Verified Ticket Fare
+    </div>
+    <h2 style="margin:8px 0 4px;font-size:2.2rem;" id="ticket-fare-estimate">&#8377;0.00</h2>
+    <p id="ticket-fare-note" style="margin:0 0 20px;color:#cbd5e1;font-size:0.86rem;">
+      Final fare is verified server-side from database route tariffs.
+    </p>
+
+    <div style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.14);border-radius:14px;padding:16px;font-size:0.84rem;display:grid;gap:8px;">
+      <div style="font-weight:700;color:#fff;">Built-In Protection</div>
+      <div style="color:#cbd5e1;">&bull; <strong>No Ticket Loss:</strong> Saved permanently in cloud DB</div>
+      <div style="color:#cbd5e1;">&bull; <strong>Anti-Theft:</strong> Account-locked + QR token signature</div>
+      <div style="color:#cbd5e1;">&bull; <strong>Accurate Pricing:</strong> Computed server-side only</div>
+    </div>
+  </div>
+</div>
+
+<script type="application/json" id="ticket-fares-data">
+  {
+    {% for r in routes %}
+      "{{ r.id }}": {{ "%.2f"|format(r.monthly_fare) }}{{ "," if not loop.last else "" }}
+    {% endfor %}
+  }
+</script>
+{% endblock %}

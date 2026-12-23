@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}413 File Too Large — CloudBus Pass{% endblock %}
+{% block body %}
+<main class="auth-wrapper page-enter">
+  <div class="auth-card" style="text-align:center;">
+    <span class="badge badge-error" style="margin-bottom:14px;">HTTP 413</span>
+    <h1 style="margin:0 0 10px;color:var(--navy-900);">Uploaded File Too Large</h1>
+    <p style="margin:0 0 22px;color:var(--text-secondary);">Please upload an ID document smaller than 5 MB.</p>
+    <a href="{{ url_for('main.apply_pass') }}" class="btn btn-primary">Back to Application</a>
+  </div>
+</main>
+{% endblock %}

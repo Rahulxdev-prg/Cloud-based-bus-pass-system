@@ -1,0 +1,331 @@
+{% extends "partials/dashboard_shell.html" %}
+{% block title %}Admin Dashboard — CloudBus Pass{% endblock %}
+{% block page_heading %}Administrator Control Center{% endblock %}
+
+{% block content %}
+<!-- Top Statistics Cards -->
+<div class="grid-4" style="margin-bottom:24px;">
+  <div class="card card-hover stagger-card">
+    <div style="font-size:0.76rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;">Total Registered Users</div>
+    <div class="stat-value" style="color:var(--navy-900);margin-top:8px;" data-counter="{{ stats.total_users }}">0</div>
+    <div class="stat-label">Student &amp; passenger accounts</div>
+  </div>
+
+  <div class="card card-hover stagger-card">
+    <div style="font-size:0.76rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;">Pending Applications</div>
+    <div class="stat-value" style="color:var(--warning);margin-top:8px;" data-counter="{{ stats.pending_applications }}">0</div>
+    <div class="stat-label">Awaiting verification</div>
+  </div>
+
+  <div class="card card-hover stagger-card">
+    <div style="font-size:0.76rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;">Approved Applications</div>
+    <div class="stat-value" style="color:var(--success);margin-top:8px;" data-counter="{{ stats.approved_applications }}">0</div>
+    <div class="stat-label">{{ stats.active_passes }} active passes right now</div>
+  </div>
+
+  <div class="card card-hover stagger-card">
+    <div style="font-size:0.76rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;">Rejected Applications</div>
+    <div class="stat-value" style="color:var(--error);margin-top:8px;" data-counter="{{ stats.rejected_applications }}">0</div>
+    <div class="stat-label">{{ stats.total_verifications }} QR verifications logged</div>
+  </div>
+</div>
+
+<!-- Quick Verification Interface -->
+<div class="card stagger-card" style="margin-bottom:24px;background:linear-gradient(135deg, var(--navy-900), #173a6e);color:#fff;border:none;">
+  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px;">
+    <div>
+      <div style="font-size:0.76rem;color:#38bdf8;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;">Verification Interface</div>
+      <h2 style="margin:4px 0 4px;font-size:1.25rem;">Quick Pass Authenticity Check</h2>
+      <p style="margin:0;color:#cbd5e1;font-size:0.88rem;">Look up any Pass ID immediately to inspect status, holder, or revocation state.</p>
+    </div>
+
+    <form method="GET" action="{{ url_for('main.verify_pass') }}" style="display:flex;flex-wrap:wrap;gap:10px;min-width:290px;">
+      <input type="text" name="pass_id" placeholder="BP-2026-XXXXXX" class="form-control mono" style="width:210px;text-transform:uppercase;" required />
+      <button type="submit" class="btn btn-accent">Verify Now</button>
+    </form>
+  </div>
+</div>
+
+<!-- Application Management -->
+<div class="card stagger-card" style="margin-bottom:24px;" id="applications">
+  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px;margin-bottom:18px;">
+    <div>
+      <h2 style="margin:0;font-size:1.2rem;color:var(--navy-900);">Application Management</h2>
+      <div style="font-size:0.84rem;color:var(--text-secondary);">Review uploaded ID documents, approve passes, or provide rejection reasons.</div>
+    </div>
+
+    <form method="GET" action="{{ url_for('admin.dashboard') }}" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+      <select name="status" class="form-control" style="width:140px;padding:8px 10px;">
+        <option value="all" {% if status_filter == 'all' %}selected{% endif %}>All Statuses</option>
+        <option value="pending" {% if status_filter == 'pending' %}selected{% endif %}>Pending</option>
+        <option value="approved" {% if status_filter == 'approved' %}selected{% endif %}>Approved</option>
+        <option value="rejected" {% if status_filter == 'rejected' %}selected{% endif %}>Rejected</option>
+      </select>
+      <input type="text" name="q" value="{{ search_query }}" placeholder="Search name, email, ID..." class="form-control" style="width:200px;padding:8px 10px;" />
+      <button type="submit" class="btn btn-outline btn-sm">Filter</button>
+    </form>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>App ID</th>
+          <th>Applicant</th>
+          <th>Route &amp; Duration</th>
+          <th>Document</th>
+          <th>Status</th>
+          <th>Pass / Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for app_item in applications %}
+          <tr>
+            <td class="mono">#{{ app_item.id }}</td>
+            <td>
+              <div style="font-weight:700;">{{ app_item.applicant_name }}</div>
+              <div style="font-size:0.78rem;color:var(--text-secondary);">
+                {{ app_item.user.email }} &middot; <span class="mono">{{ app_item.user.student_id }}</span>
+              </div>
+            </td>
+            <td>
+              <div style="font-weight:700;">{{ app_item.route.route_code }} ({{ app_item.duration_months }} mo)</div>
+              <div style="font-size:0.78rem;color:var(--text-secondary);">&#8377;{{ "%.2f"|format(app_item.calculated_fare) }}</div>
+            </td>
+            <td>
+              <a href="{{ url_for('main.view_uploaded_document', filename=app_item.document_filename) }}" target="_blank" class="btn btn-outline btn-sm">
+                Inspect File
+              </a>
+            </td>
+            <td><span class="badge badge-{{ app_item.status }}">{{ app_item.status }}</span></td>
+            <td>
+              {% if app_item.status == 'pending' %}
+                <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                  <form method="POST" action="{{ url_for('admin.approve_application', application_id=app_item.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                    <button type="submit" class="btn btn-success btn-sm">Approve</button>
+                  </form>
+                  <button
+                    type="button"
+                    class="btn btn-danger btn-sm"
+                    data-open-modal="reject-modal"
+                    data-action-url="{{ url_for('admin.reject_application', application_id=app_item.id) }}"
+                    data-modal-title="Reject Application #{{ app_item.id }} ({{ app_item.applicant_name }})"
+                  >
+                    Reject
+                  </button>
+                </div>
+              {% elif app_item.bus_pass %}
+                <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+                  <a href="{{ url_for('main.digital_pass', pass_id=app_item.bus_pass.pass_id) }}" class="mono" style="color:var(--blue-600);font-weight:700;font-size:0.84rem;">
+                    {{ app_item.bus_pass.pass_id }}
+                  </a>
+                  <span class="badge badge-{{ app_item.bus_pass.status }}">{{ app_item.bus_pass.status }}</span>
+                  {% if app_item.bus_pass.status == 'active' %}
+                    <form method="POST" action="{{ url_for('admin.revoke_pass', pass_id=app_item.bus_pass.pass_id) }}">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                      <button type="submit" class="btn btn-outline btn-sm" style="color:var(--error);border-color:rgba(239,68,68,0.35);">Revoke</button>
+                    </form>
+                  {% endif %}
+                </div>
+              {% else %}
+                <span style="font-size:0.8rem;color:var(--text-secondary);">{{ app_item.admin_remarks or "Rejected" }}</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% else %}
+          <tr>
+            <td colspan="6" style="text-align:center;padding:28px;color:var(--text-muted);">No applications match the selected filter.</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- User Management & Route Management -->
+<div class="grid-2" style="margin-bottom:24px;">
+  <!-- User Management -->
+  <div class="card stagger-card">
+    <h2 style="margin:0 0 14px;font-size:1.15rem;color:var(--navy-900);">User Management</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>User</th>
+            <th>Role</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for u in users %}
+            <tr>
+              <td>
+                <div style="font-weight:700;">{{ u.full_name }}</div>
+                <div style="font-size:0.78rem;color:var(--text-secondary);">{{ u.email }} &middot; <span class="mono">{{ u.student_id }}</span></div>
+              </td>
+              <td><span class="badge badge-info">{{ u.role }}</span></td>
+              <td>
+                {% if u.is_active %}
+                  <span class="badge badge-active">Active</span>
+                {% else %}
+                  <span class="badge badge-revoked">Suspended</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if u.id != current_user.id %}
+                  <form method="POST" action="{{ url_for('admin.toggle_user_status', user_id=u.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                    <button type="submit" class="btn btn-outline btn-sm">
+                      {{ "Suspend" if u.is_active else "Activate" }}
+                    </button>
+                  </form>
+                {% else %}
+                  <span style="font-size:0.78rem;color:var(--text-muted);">Current Admin</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Route Management -->
+  <div class="card stagger-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+      <h2 style="margin:0;font-size:1.15rem;color:var(--navy-900);">Bus Routes</h2>
+      <button type="button" class="btn btn-primary btn-sm" data-open-modal="route-modal">+ Add Route</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Route</th>
+            <th>Fare/Mo</th>
+            <th>Status</th>
+            <th>Toggle</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in routes %}
+            <tr>
+              <td>
+                <div style="font-weight:700;"><span class="mono">{{ r.route_code }}</span> &mdash; {{ r.route_name }}</div>
+                <div style="font-size:0.78rem;color:var(--text-secondary);">{{ r.origin }} &rarr; {{ r.destination }} ({{ r.distance_km }} km)</div>
+              </td>
+              <td style="font-weight:700;">&#8377;{{ "%.0f"|format(r.monthly_fare) }}</td>
+              <td>
+                <span class="badge {{ 'badge-active' if r.is_active else 'badge-revoked' }}">
+                  {{ "Active" if r.is_active else "Disabled" }}
+                </span>
+              </td>
+              <td>
+                <form method="POST" action="{{ url_for('admin.toggle_route', route_id=r.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                  <button type="submit" class="btn btn-outline btn-sm">
+                    {{ "Disable" if r.is_active else "Enable" }}
+                  </button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Recent Verification Audit Log -->
+<div class="card stagger-card">
+  <h2 style="margin:0 0 14px;font-size:1.15rem;color:var(--navy-900);">Recent QR Verification Logs</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Pass ID</th>
+          <th>Outcome</th>
+          <th>Method / Notes</th>
+          <th>Timestamp (UTC)</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for log in recent_verifications %}
+          <tr>
+            <td class="mono" style="font-weight:700;">{{ log.pass_id }}</td>
+            <td><span class="badge badge-{{ log.verification_result }}">{{ log.verification_result }}</span></td>
+            <td style="font-size:0.86rem;color:var(--text-secondary);">{{ log.notes }}</td>
+            <td style="font-size:0.84rem;color:var(--text-muted);">{{ log.verified_at.strftime("%d %b %Y, %H:%M") }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="4" style="text-align:center;color:var(--text-muted);">No verification checks logged yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Reject Application Modal -->
+<div class="modal-backdrop" id="reject-modal" role="dialog" aria-modal="true">
+  <div class="modal-dialog">
+    <h3 style="margin:0 0 8px;color:var(--navy-900);" data-modal-title-target>Reject Application</h3>
+    <p style="margin:0 0 16px;color:var(--text-secondary);font-size:0.88rem;">
+      Provide a clear reason so the student knows what to correct before re-applying.
+    </p>
+    <form method="POST" action="">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <div class="form-group">
+        <label class="form-label" for="reject-remarks">Rejection Reason</label>
+        <textarea id="reject-remarks" name="remarks" rows="3" class="form-control" placeholder="e.g. Uploaded ID card image is blurry. Please upload a clearer photo."></textarea>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:10px;">
+        <button type="button" class="btn btn-outline" data-close-modal>Cancel</button>
+        <button type="submit" class="btn btn-danger">Confirm Rejection</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Add Route Modal -->
+<div class="modal-backdrop" id="route-modal" role="dialog" aria-modal="true">
+  <div class="modal-dialog">
+    <h3 style="margin:0 0 14px;color:var(--navy-900);">Add New Bus Route</h3>
+    <form method="POST" action="{{ url_for('admin.create_route') }}">
+      {{ route_form.hidden_tag() }}
+      <div class="grid-2" style="gap:12px;">
+        <div class="form-group">
+          {{ route_form.route_code.label(class="form-label") }}
+          {{ route_form.route_code(class="form-control", placeholder="R-505") }}
+        </div>
+        <div class="form-group">
+          {{ route_form.monthly_fare.label(class="form-label") }}
+          {{ route_form.monthly_fare(class="form-control", placeholder="420") }}
+        </div>
+      </div>
+      <div class="form-group">
+        {{ route_form.route_name.label(class="form-label") }}
+        {{ route_form.route_name(class="form-control", placeholder="South Campus Express") }}
+      </div>
+      <div class="grid-2" style="gap:12px;">
+        <div class="form-group">
+          {{ route_form.origin.label(class="form-label") }}
+          {{ route_form.origin(class="form-control", placeholder="South Terminal") }}
+        </div>
+        <div class="form-group">
+          {{ route_form.destination.label(class="form-label") }}
+          {{ route_form.destination(class="form-control", placeholder="Main Campus") }}
+        </div>
+      </div>
+      <div class="form-group">
+        {{ route_form.distance_km.label(class="form-label") }}
+        {{ route_form.distance_km(class="form-control", placeholder="12.5") }}
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:10px;">
+        <button type="button" class="btn btn-outline" data-close-modal>Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Route</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

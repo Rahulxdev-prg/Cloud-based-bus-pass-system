@@ -1,0 +1,253 @@
+{% extends "partials/dashboard_shell.html" %}
+{% block title %}Student Dashboard — CloudBus Pass{% endblock %}
+{% block page_heading %}Student Dashboard{% endblock %}
+
+{% block content %}
+<!-- Welcome Hero Banner -->
+<div class="card stagger-card" style="background:linear-gradient(135deg, var(--navy-900), #173a6e);color:#fff;border:none;margin-bottom:24px;">
+  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:18px;">
+    <div>
+      <div style="font-size:0.8rem;color:#38bdf8;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;margin-bottom:6px;">
+        Welcome Back, {{ current_user.institution }}
+      </div>
+      <h1 style="margin:0 0 6px;font-size:1.65rem;">Hello, {{ current_user.full_name }}!</h1>
+      <p style="margin:0;color:#cbd5e1;font-size:0.93rem;">
+        Student ID: <strong class="mono" style="color:#fff;">{{ current_user.student_id }}</strong> &middot; {{ current_user.department }}
+      </p>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:10px;">
+      <a href="{{ url_for('main.apply_pass') }}" class="btn btn-accent">Apply for Bus Pass</a>
+      {% if active_pass %}
+        <a href="{{ url_for('main.digital_pass', pass_id=active_pass.pass_id) }}" class="btn btn-ghost-light">View Digital Pass</a>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Application Statistics -->
+<div class="grid-4" style="margin-bottom:24px;">
+  <div class="card card-hover stagger-card">
+    <div style="font-size:0.78rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;">Total Applications</div>
+    <div class="stat-value" style="color:var(--navy-900);margin-top:8px;" data-counter="{{ stats.total_applications }}">0</div>
+    <div class="stat-label">Submitted to date</div>
+  </div>
+
+  <div class="card card-hover stagger-card">
+    <div style="font-size:0.78rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;">Approved Passes</div>
+    <div class="stat-value" style="color:var(--success);margin-top:8px;" data-counter="{{ stats.approved }}">0</div>
+    <div class="stat-label">Ready for digital transit</div>
+  </div>
+
+  <div class="card card-hover stagger-card">
+    <div style="font-size:0.78rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;">Pending Review</div>
+    <div class="stat-value" style="color:var(--warning);margin-top:8px;" data-counter="{{ stats.pending }}">0</div>
+    <div class="stat-label">Awaiting admin check</div>
+  </div>
+
+  <div class="card card-hover stagger-card">
+    <div style="font-size:0.78rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;">Current Pass Status</div>
+    <div style="margin-top:12px;">
+      {% if active_pass %}
+        <span class="badge badge-active">Active &middot; {{ active_pass.days_remaining }}d left</span>
+      {% elif latest_pass and latest_pass.status == 'expired' %}
+        <span class="badge badge-expired">Expired</span>
+      {% elif latest_pass and latest_pass.status == 'revoked' %}
+        <span class="badge badge-revoked">Revoked</span>
+      {% else %}
+        <span class="badge badge-info">No Pass Yet</span>
+      {% endif %}
+    </div>
+    <div class="stat-label" style="margin-top:10px;">
+      {% if active_pass %}{{ active_pass.pass_id }}{% else %}Apply to get issued{% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="grid-2" style="margin-bottom:24px;">
+  <!-- Current Bus Pass Card -->
+  <div class="card stagger-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+      <h2 style="margin:0;font-size:1.15rem;color:var(--navy-900);">Current Bus Pass Status</h2>
+      {% if latest_pass %}
+        <span class="badge badge-{{ latest_pass.status }}">{{ latest_pass.status }}</span>
+      {% endif %}
+    </div>
+
+    {% if latest_pass %}
+      <div style="background:var(--bg-page);border:1px solid var(--border);border-radius:14px;padding:18px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <span class="mono" style="font-weight:700;color:var(--blue-600);">{{ latest_pass.pass_id }}</span>
+          <span style="font-size:0.84rem;color:var(--text-secondary);">
+            Valid until <strong>{{ latest_pass.valid_until.strftime("%d %b %Y") }}</strong>
+          </span>
+        </div>
+        <div style="font-weight:700;margin-bottom:12px;">
+          {{ latest_pass.route.route_code }} &mdash; {{ latest_pass.route.route_name }}
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" style="width: {{ latest_pass.progress_percent }}%;"></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:0.8rem;color:var(--text-muted);margin-top:8px;">
+          <span>Issued {{ latest_pass.valid_from.strftime("%d %b %Y") }}</span>
+          <span>{{ latest_pass.days_remaining }} days remaining</span>
+        </div>
+      </div>
+
+      <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;">
+        <a href="{{ url_for('main.digital_pass', pass_id=latest_pass.pass_id) }}" class="btn btn-primary btn-sm">Open Digital Pass</a>
+        <a href="{{ url_for('main.download_pass', pass_id=latest_pass.pass_id) }}" class="btn btn-outline btn-sm">Download PNG</a>
+      </div>
+    {% else %}
+      <div style="padding:26px 12px;text-align:center;color:var(--text-secondary);">
+        <p style="margin:0 0 14px;">You don't have an issued bus pass yet. Submit an application to get your QR-enabled digital pass.</p>
+        <a href="{{ url_for('main.apply_pass') }}" class="btn btn-primary btn-sm">Apply Now</a>
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- Quick Actions -->
+  <div class="card stagger-card">
+    <h2 style="margin:0 0 16px;font-size:1.15rem;color:var(--navy-900);">Quick Actions</h2>
+    <div style="display:grid;gap:12px;">
+      <a href="{{ url_for('main.apply_pass') }}" class="card card-hover" style="padding:14px 16px;display:flex;justify-content:space-between;align-items:center;">
+        <div>
+          <div style="font-weight:700;color:var(--navy-900);">Apply for a New Bus Pass</div>
+          <div style="font-size:0.82rem;color:var(--text-secondary);">Select route, duration &amp; upload ID proof</div>
+        </div>
+        <span style="color:var(--blue-600);font-weight:700;">&rarr;</span>
+      </a>
+
+      <a href="{{ url_for('main.book_ticket') }}" class="card card-hover" style="padding:14px 16px;display:flex;justify-content:space-between;align-items:center;">
+        <div>
+          <div style="font-weight:700;color:var(--navy-900);">Book Instant Trip Ticket</div>
+          <div style="font-size:0.82rem;color:var(--text-secondary);">Single, round-trip, or day pass QR e-ticket</div>
+        </div>
+        <span style="color:var(--blue-600);font-weight:700;">&rarr;</span>
+      </a>
+
+      <a href="{{ url_for('main.digital_pass') }}" class="card card-hover" style="padding:14px 16px;display:flex;justify-content:space-between;align-items:center;">
+        <div>
+          <div style="font-weight:700;color:var(--navy-900);">Show Digital QR Pass</div>
+          <div style="font-size:0.82rem;color:var(--text-secondary);">Present QR code to conductor or export pass</div>
+        </div>
+        <span style="color:var(--blue-600);font-weight:700;">&rarr;</span>
+      </a>
+
+      <a href="{{ url_for('main.verify_pass') }}" class="card card-hover" style="padding:14px 16px;display:flex;justify-content:space-between;align-items:center;">
+        <div>
+          <div style="font-weight:700;color:var(--navy-900);">Verify Pass Authenticity</div>
+          <div style="font-size:0.82rem;color:var(--text-secondary);">Check any Pass ID status in real time</div>
+        </div>
+        <span style="color:var(--blue-600);font-weight:700;">&rarr;</span>
+      </a>
+    </div>
+  </div>
+</div>
+
+<!-- Recent Applications Table -->
+<div class="card stagger-card">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+    <h2 style="margin:0;font-size:1.15rem;color:var(--navy-900);">Recent Applications</h2>
+    <a href="{{ url_for('main.apply_pass') }}" class="btn btn-outline btn-sm">+ Submit New</a>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Route</th>
+          <th>Duration</th>
+          <th>Fare</th>
+          <th>Submitted</th>
+          <th>Document</th>
+          <th>Status</th>
+          <th>Remarks / Pass</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for app_item in applications %}
+          <tr>
+            <td class="mono">#{{ app_item.id }}</td>
+            <td>
+              <div style="font-weight:700;">{{ app_item.route.route_code }}</div>
+              <div style="font-size:0.8rem;color:var(--text-secondary);">{{ app_item.route.route_name }}</div>
+            </td>
+            <td>{{ app_item.duration_label }}</td>
+            <td style="font-weight:700;">&#8377;{{ "%.2f"|format(app_item.calculated_fare) }}</td>
+            <td style="font-size:0.85rem;color:var(--text-secondary);">{{ app_item.created_at.strftime("%d %b %Y") }}</td>
+            <td>
+              <a href="{{ url_for('main.view_uploaded_document', filename=app_item.document_filename) }}" target="_blank" class="btn btn-outline btn-sm">
+                View ID
+              </a>
+            </td>
+            <td><span class="badge badge-{{ app_item.status }}">{{ app_item.status }}</span></td>
+            <td>
+              {% if app_item.bus_pass %}
+                <a href="{{ url_for('main.digital_pass', pass_id=app_item.bus_pass.pass_id) }}" class="mono" style="color:var(--blue-600);font-weight:700;">
+                  {{ app_item.bus_pass.pass_id }}
+                </a>
+              {% else %}
+                <span style="font-size:0.82rem;color:var(--text-secondary);">{{ app_item.admin_remarks or "In review queue" }}</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% else %}
+          <tr>
+            <td colspan="8" style="text-align:center;padding:30px;color:var(--text-muted);">
+              No bus pass applications submitted yet. Click <strong>+ Submit New</strong> to apply.
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Booked Online Tickets -->
+<div class="card stagger-card" style="margin-top:24px;">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+    <h2 style="margin:0;font-size:1.15rem;color:var(--navy-900);">Booked Online Tickets ({{ stats.total_tickets }})</h2>
+    <a href="{{ url_for('main.book_ticket') }}" class="btn btn-primary btn-sm">+ Book Ticket</a>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Ticket ID</th>
+          <th>Route</th>
+          <th>Trip Type</th>
+          <th>Passengers</th>
+          <th>Travel Date</th>
+          <th>Total Fare</th>
+          <th>Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for t in tickets %}
+          <tr>
+            <td class="mono" style="font-weight:700;color:var(--blue-600);">{{ t.ticket_id }}</td>
+            <td>{{ t.route.route_code }} &mdash; {{ t.route.route_name }}</td>
+            <td>{{ t.trip_type_label }}</td>
+            <td>{{ t.passenger_count }}</td>
+            <td>{{ t.travel_date.strftime("%d %b %Y") }}</td>
+            <td style="font-weight:700;">&#8377;{{ "%.2f"|format(t.total_fare) }}</td>
+            <td><span class="badge badge-{{ t.status }}">{{ t.status }}</span></td>
+            <td>
+              <a href="{{ url_for('main.ticket_detail', ticket_id=t.ticket_id) }}" class="btn btn-outline btn-sm">Open QR Ticket</a>
+            </td>
+          </tr>
+        {% else %}
+          <tr>
+            <td colspan="8" style="text-align:center;padding:24px;color:var(--text-muted);">
+              No individual trip tickets booked yet.
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

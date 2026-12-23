@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}Create Account — CloudBus Pass{% endblock %}
+
+{% block body %}
+<header class="navbar">
+  <div class="container navbar-inner">
+    <a href="{{ url_for('main.landing') }}" class="brand">
+      <div class="brand-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/></svg>
+      </div>
+      <span>CloudBus Pass</span>
+    </a>
+    <div class="nav-actions">
+      <a href="{{ url_for('auth.login') }}" class="btn btn-outline btn-sm">Sign In</a>
+    </div>
+  </div>
+</header>
+
+<main class="auth-wrapper page-enter">
+  <div class="auth-card auth-card-wide">
+    <div style="text-align:center;margin-bottom:26px;">
+      <span class="section-eyebrow">Student &amp; Passenger Onboarding</span>
+      <h1 style="margin:0 0 6px;font-size:1.7rem;color:var(--navy-900);">Create Your Bus Pass Account</h1>
+      <p style="margin:0;color:var(--text-secondary);font-size:0.92rem;">Register once to apply, renew, and carry your QR bus pass anywhere.</p>
+    </div>
+
+    <form method="POST" action="{{ url_for('auth.register') }}" novalidate>
+      {{ form.hidden_tag() }}
+
+      <div class="grid-2" style="gap:16px;">
+        <div class="form-group">
+          {{ form.full_name.label(class="form-label") }}
+          {{ form.full_name(class="form-control" + (" is-invalid" if form.full_name.errors else ""), placeholder="e.g. Priya Nair") }}
+          {% for error in form.full_name.errors %}<div class="form-error">{{ error }}</div>{% endfor %}
+        </div>
+
+        <div class="form-group">
+          {{ form.email.label(class="form-label") }}
+          {{ form.email(class="form-control" + (" is-invalid" if form.email.errors else ""), placeholder="priya@college.edu") }}
+          {% for error in form.email.errors %}<div class="form-error">{{ error }}</div>{% endfor %}
+        </div>
+
+        <div class="form-group">
+          {{ form.phone.label(class="form-label") }}
+          {{ form.phone(class="form-control" + (" is-invalid" if form.phone.errors else ""), placeholder="+91 98765 43210") }}
+          {% for error in form.phone.errors %}<div class="form-error">{{ error }}</div>{% endfor %}
+        </div>
+
+        <div class="form-group">
+          {{ form.student_id.label(class="form-label") }}
+          {{ form.student_id(class="form-control" + (" is-invalid" if form.student_id.errors else ""), placeholder="CSE2024045") }}
+          {% for error in form.student_id.errors %}<div class="form-error">{{ error }}</div>{% endfor %}
+        </div>
+
+        <div class="form-group">
+          {{ form.institution.label(class="form-label") }}
+          {{ form.institution(class="form-control" + (" is-invalid" if form.institution.errors else ""), placeholder="National Institute of Technology") }}
+          {% for error in form.institution.errors %}<div class="form-error">{{ error }}</div>{% endfor %}
+        </div>
+
+        <div class="form-group">
+          {{ form.department.label(class="form-label") }}
+          {{ form.department(class="form-control" + (" is-invalid" if form.department.errors else ""), placeholder="B.E. Computer Science") }}
+          {% for error in form.department.errors %}<div class="form-error">{{ error }}</div>{% endfor %}
+        </div>
+
+        <div class="form-group">
+          {{ form.password.label(class="form-label") }}
+          <div class="input-wrap">
+            {{ form.password(class="form-control" + (" is-invalid" if form.password.errors else ""), id="password", placeholder="Min. 8 characters", style="padding-right:42px;") }}
+            <button type="button" class="password-toggle" data-toggle-password="password" aria-label="Show password">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+          <div class="strength-bar"><div class="strength-fill" id="password-strength-fill"></div></div>
+          <div class="form-hint" id="password-strength-text"></div>
+          {% for error in form.password.errors %}<div class="form-error">{{ error }}</div>{% endfor %}
+        </div>
+
+        <div class="form-group">
+          {{ form.confirm_password.label(class="form-label") }}
+          <div class="input-wrap">
+            {{ form.confirm_password(class="form-control" + (" is-invalid" if form.confirm_password.errors else ""), id="confirm_password", placeholder="Re-enter password", style="padding-right:42px;") }}
+            <button type="button" class="password-toggle" data-toggle-password="confirm_password" aria-label="Show confirm password">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+          {% for error in form.confirm_password.errors %}<div class="form-error">{{ error }}</div>{% endfor %}
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-block btn-lg" style="margin-top:8px;">Create Account</button>
+    </form>
+
+    <p style="text-align:center;margin:20px 0 0;font-size:0.9rem;color:var(--text-secondary);">
+      Already registered?
+      <a href="{{ url_for('auth.login') }}" style="color:var(--blue-600);font-weight:700;">Sign in instead</a>
+    </p>
+  </div>
+</main>
+{% endblock %}
